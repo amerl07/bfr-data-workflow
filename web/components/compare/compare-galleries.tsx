@@ -53,7 +53,6 @@ function SimGallery({
           images={row.scene_image_refs}
           selectionLimit={1}
           selectLabel="Select for overlay"
-          defaultCompareMode
           // 140px fits exactly 3 thumbnails per row in the 30rem panel.
           defaultThumbSize={140}
           onSelectionChange={handleSelectionChange}
@@ -64,7 +63,9 @@ function SimGallery({
 }
 
 /** One scene gallery per compared simulation, plus an overlay built from
- * them: toggle "Select for overlay" in any gallery and pick one image. Every
+ * them. Clicking a thumbnail opens it full size; to pick one for the overlay,
+ * toggle "Select for overlay" in that gallery and click an image (the pick
+ * survives leaving select mode). Every
  * simulation with a picked image becomes one layer, with the baseline's
  * image always on the bottom (fully opaque by default) and the rest stacked
  * on top in picker order -- so any 2+ of the N sims can be overlaid, and a
@@ -102,7 +103,7 @@ export function CompareGalleries({ rows, baseline }: { rows: SimRow[]; baseline:
         {picks.length >= 2 ? (
           <SelectedOverlay picks={picks} />
         ) : (
-          <EmptyState message='Click "Select for overlay" in two or more galleries above and pick one image from each simulation. The baseline sits on the bottom layer.' />
+          <EmptyState message='Click "Select for overlay" in two or more galleries above, then click one image in each to pick it. The baseline sits on the bottom layer.' />
         )}
       </div>
     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, ExternalLink, ImageOff, Layers, Search, X, ZoomIn, ZoomOut } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, ImageOff, Layers, Maximize2, Search, X, ZoomIn, ZoomOut } from "lucide-react";
 import { driveThumbnailUrl, driveViewUrl } from "@/lib/drive";
 import { useDriveFileName } from "@/hooks/useDriveFileName";
 import { useDriveFileNames } from "@/hooks/useDriveFileNames";
@@ -49,32 +49,47 @@ function GalleryThumb({
     );
   }
 
+  // In select mode the open button sits beside the main button rather than
+  // inside it -- a <button> can't contain another <button>.
   return (
-    <button
-      type="button"
-      onClick={compareMode ? onToggleSelect : onOpen}
-      className={cn(
-        "group relative aspect-square overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800",
-        compareMode && selected && "ring-2 ring-blue-600",
-      )}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={thumb}
-        alt="Scene"
-        loading="lazy"
-        onError={() => setError(true)}
-        className="h-full w-full object-cover transition-transform group-hover:scale-105"
-      />
-      <span className="pointer-events-none absolute left-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/70 px-1.5 py-0.5 text-left text-[10px] font-medium leading-tight text-white">
-        {label}
-      </span>
-      {compareMode && selected && (
-        <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
-          <Check className="h-3 w-3" />
+    <div className="relative">
+      <button
+        type="button"
+        onClick={compareMode ? onToggleSelect : onOpen}
+        className={cn(
+          "group relative block aspect-square w-full overflow-hidden rounded-md bg-slate-100 dark:bg-slate-800",
+          selected && "ring-2 ring-blue-600",
+        )}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={thumb}
+          alt="Scene"
+          loading="lazy"
+          onError={() => setError(true)}
+          className="h-full w-full object-cover transition-transform group-hover:scale-105"
+        />
+        <span className="pointer-events-none absolute left-1 top-1 max-w-[calc(100%-0.5rem)] truncate rounded bg-black/70 px-1.5 py-0.5 text-left text-[10px] font-medium leading-tight text-white">
+          {label}
         </span>
+        {selected && (
+          <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-white">
+            <Check className="h-3 w-3" />
+          </span>
+        )}
+      </button>
+      {compareMode && (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open ${label} full size`}
+          title="Open full size"
+          className="absolute bottom-1 left-1 flex h-6 w-6 items-center justify-center rounded bg-black/60 text-white opacity-80 hover:bg-black/80 hover:opacity-100"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
       )}
-    </button>
+    </div>
   );
 }
 
@@ -99,7 +114,6 @@ export function SceneGallery({
   selectionLimit = 2,
   selectLabel = "Compare 2 images",
   onSelectionChange,
-  defaultCompareMode = false,
   defaultThumbSize = DEFAULT_THUMB_SIZE,
 }: {
   images: string[];
@@ -110,14 +124,11 @@ export function SceneGallery({
   selectionLimit?: number;
   selectLabel?: string;
   onSelectionChange?: (selected: string[]) => void;
-  /** Start with selection mode already on, so thumbnails select on click
-   * instead of opening the full-size viewer. */
-  defaultCompareMode?: boolean;
   defaultThumbSize?: number;
 }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const [thumbSize, setThumbSize] = useState(defaultThumbSize);
-  const [compareMode, setCompareMode] = useState(defaultCompareMode);
+  const [compareMode, setCompareMode] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [sortDirection, setSortDirection] = useState<NameSortDirection>("asc");
@@ -173,9 +184,15 @@ export function SceneGallery({
     });
   }
 
+  // With a single-image limit the pick feeds a parent (e.g. the Compare
+  // tab's cross-sim overlay), so leaving select mode keeps it -- un-picking
+  // is done by clicking the selected image again. A multi-image selection
+  // only drives this gallery's own inline overlay, so it's cleared.
+  const keepPickOnExit = selectionLimit === 1;
+
   function exitCompareMode() {
     setCompareMode(false);
-    setSelected([]);
+    if (!keepPickOnExit) setSelected([]);
   }
 
   const current = openIndex !== null ? entries[openIndex]?.url ?? null : null;
@@ -218,7 +235,8 @@ export function SceneGallery({
               onClick={exitCompareMode}
               className="flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
             >
-              <X className="h-3 w-3" /> Cancel
+              {keepPickOnExit ? <Check className="h-3 w-3" /> : <X className="h-3 w-3" />}
+              {keepPickOnExit ? "Done" : "Cancel"}
             </button>
           </div>
         ) : (
