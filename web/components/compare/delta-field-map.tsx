@@ -50,7 +50,9 @@ export function DeltaFieldMap({ rows, baseline }: { rows: SimRow[]; baseline: Si
       <EmptyState
         message={
           !baseline.field_data_refs
-            ? `The baseline (${baseline.job_name}) has no field data. Field data is exported for STRAIGHTLINE sims only.`
+            ? baseline.sweep_type === "STRAIGHTLINE"
+              ? `The baseline (${baseline.job_name}) has no field data: its post zip had no fields/ export.`
+              : `The baseline (${baseline.job_name}) has no field data. Field data is exported for STRAIGHTLINE sims only.`
             : "No other selected simulation has field data."
         }
       />
