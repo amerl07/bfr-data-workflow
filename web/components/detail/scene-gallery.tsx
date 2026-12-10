@@ -126,7 +126,9 @@ export function SceneGallery({
   onSelectionChange?: (selected: string[]) => void;
   defaultThumbSize?: number;
 }) {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  // The open image is tracked by URL, not list position: `entries` re-sorts
+  // as Drive names resolve, so a stored index would drift to another image.
+  const [openUrl, setOpenUrl] = useState<string | null>(null);
   const [thumbSize, setThumbSize] = useState(defaultThumbSize);
   const [compareMode, setCompareMode] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
@@ -195,7 +197,9 @@ export function SceneGallery({
     if (!keepPickOnExit) setSelected([]);
   }
 
-  const current = openIndex !== null ? entries[openIndex]?.url ?? null : null;
+  const found = openUrl !== null ? entries.findIndex((e) => e.url === openUrl) : -1;
+  const openIndex = found >= 0 ? found : null;
+  const current = openIndex !== null ? openUrl : null;
   const currentThumb = current ? driveThumbnailUrl(current, 1600) : null;
 
   return (
@@ -257,14 +261,14 @@ export function SceneGallery({
           className="grid gap-2"
           style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${thumbSize}px, 1fr))` }}
         >
-          {entries.map((entry, i) => (
+          {entries.map((entry) => (
             <GalleryThumb
               key={entry.url + entry.index}
               url={entry.url}
               label={entry.label}
               compareMode={compareMode}
               selected={selected.includes(entry.url)}
-              onOpen={() => setOpenIndex(i)}
+              onOpen={() => setOpenUrl(entry.url)}
               onToggleSelect={() => toggleSelect(entry.url)}
             />
           ))}
@@ -278,7 +282,7 @@ export function SceneGallery({
         </div>
       )}
 
-      <Dialog open={openIndex !== null} onOpenChange={(open) => !open && setOpenIndex(null)}>
+      <Dialog open={openIndex !== null} onOpenChange={(open) => !open && setOpenUrl(null)}>
         <DialogContent className="max-w-4xl bg-black p-0">
           <DialogTitle className="sr-only">
             Scene image {openIndex !== null ? openIndex + 1 : ""}
@@ -300,7 +304,7 @@ export function SceneGallery({
           {openIndex !== null && openIndex > 0 && (
             <button
               type="button"
-              onClick={() => setOpenIndex((i) => (i !== null ? i - 1 : i))}
+              onClick={() => setOpenUrl(entries[openIndex - 1].url)}
               className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-1.5 hover:bg-white"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -309,7 +313,7 @@ export function SceneGallery({
           {openIndex !== null && openIndex < entries.length - 1 && (
             <button
               type="button"
-              onClick={() => setOpenIndex((i) => (i !== null ? i + 1 : i))}
+              onClick={() => setOpenUrl(entries[openIndex + 1].url)}
               className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/80 p-1.5 hover:bg-white"
             >
               <ChevronRight className="h-5 w-5" />
