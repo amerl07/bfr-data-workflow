@@ -6,7 +6,16 @@ export interface MetricDef {
   key: NumericMetricKey;
   label: string;
   unit: string;
-  group: "downforce" | "drag" | "area-coefficient" | "cop" | "radiator" | "mesh" | "sweep";
+  group:
+    | "downforce"
+    | "drag"
+    | "fw-breakdown"
+    | "rw-breakdown"
+    | "area-coefficient"
+    | "cop"
+    | "radiator"
+    | "mesh"
+    | "sweep";
   better: BetterDirection;
 }
 
@@ -21,36 +30,51 @@ export interface MetricDef {
  * Groups mirror the panels laid out in types.ts's SimRow (2026-08-27):
  * downforce / drag / area-coefficient / cop / radiator / mesh. */
 export const METRICS: MetricDef[] = [
-  // Downforce panel
+  // Downforce panel (assembly level)
   { key: "full_car_df", label: "Full Car DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "total_aero_df", label: "Total Aero DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "body_df", label: "Body DF", unit: "N", group: "downforce", better: "higher-abs" },
+  { key: "body_df", label: "Chassis DF", unit: "N", group: "downforce", better: "higher-abs" },
   { key: "fw_df", label: "Front Wing DF", unit: "N", group: "downforce", better: "higher-abs" },
   { key: "rw_df", label: "Rear Wing DF", unit: "N", group: "downforce", better: "higher-abs" },
   { key: "ut_df", label: "Undertray DF", unit: "N", group: "downforce", better: "higher-abs" },
   { key: "wheel_df", label: "Wheel DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "endplate_df", label: "Endplate DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "swan_neck_df", label: "Swan Neck DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "carbon_rod_df", label: "Carbon Rod DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "EL4_df", label: "EL4 DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "EL5_df", label: "EL5 DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "EL6_df", label: "EL6 DF", unit: "N", group: "downforce", better: "higher-abs" },
-  { key: "EL7_df", label: "EL7 DF", unit: "N", group: "downforce", better: "higher-abs" },
 
-  // Drag panel
+  // Drag panel (assembly level)
   { key: "full_car_drag", label: "Full Car Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "body_drag", label: "Body Drag", unit: "N", group: "drag", better: "lower" },
+  { key: "body_drag", label: "Chassis Drag", unit: "N", group: "drag", better: "lower" },
   { key: "fw_drag", label: "Front Wing Drag", unit: "N", group: "drag", better: "lower" },
   { key: "rw_drag", label: "Rear Wing Drag", unit: "N", group: "drag", better: "lower" },
   { key: "ut_drag", label: "Undertray Drag", unit: "N", group: "drag", better: "lower" },
   { key: "wheel_drag", label: "Wheel Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "endplate_drag", label: "Endplate Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "swan_neck_dragf", label: "Swan Neck Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "carbon_rod_drag", label: "Carbon Rod Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "EL4_drag", label: "EL4 Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "EL5_drag", label: "EL5 Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "EL6_drag", label: "EL6 Drag", unit: "N", group: "drag", better: "lower" },
-  { key: "EL7_drag", label: "EL7 Drag", unit: "N", group: "drag", better: "lower" },
+
+  // Front Wing breakdown
+  { key: "EL1_df", label: "EL1 DF", unit: "N", group: "fw-breakdown", better: "higher-abs" },
+  { key: "EL2_df", label: "EL2 DF", unit: "N", group: "fw-breakdown", better: "higher-abs" },
+  { key: "EL3_df", label: "EL3 DF", unit: "N", group: "fw-breakdown", better: "higher-abs" },
+  { key: "footplate_df", label: "Footplate DF", unit: "N", group: "fw-breakdown", better: "higher-abs" },
+  { key: "tusk_df", label: "Tusk DF", unit: "N", group: "fw-breakdown", better: "higher-abs" },
+  { key: "flag_df", label: "Flag DF", unit: "N", group: "fw-breakdown", better: "higher-abs" },
+  { key: "EL1_drag", label: "EL1 Drag", unit: "N", group: "fw-breakdown", better: "lower" },
+  { key: "EL2_drag", label: "EL2 Drag", unit: "N", group: "fw-breakdown", better: "lower" },
+  { key: "EL3_drag", label: "EL3 Drag", unit: "N", group: "fw-breakdown", better: "lower" },
+  { key: "footplate_drag", label: "Footplate Drag", unit: "N", group: "fw-breakdown", better: "lower" },
+  { key: "tusk_drag", label: "Tusk Drag", unit: "N", group: "fw-breakdown", better: "lower" },
+  { key: "flag_drag", label: "Flag Drag", unit: "N", group: "fw-breakdown", better: "lower" },
+
+  // Rear Wing breakdown
+  { key: "EL4_df", label: "EL4 DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "EL5_df", label: "EL5 DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "EL6_df", label: "EL6 DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "EL7_df", label: "EL7 DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "endplate_df", label: "Endplate DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "swan_neck_df", label: "Swan Neck DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "carbon_rod_df", label: "Carbon Rod DF", unit: "N", group: "rw-breakdown", better: "higher-abs" },
+  { key: "EL4_drag", label: "EL4 Drag", unit: "N", group: "rw-breakdown", better: "lower" },
+  { key: "EL5_drag", label: "EL5 Drag", unit: "N", group: "rw-breakdown", better: "lower" },
+  { key: "EL6_drag", label: "EL6 Drag", unit: "N", group: "rw-breakdown", better: "lower" },
+  { key: "EL7_drag", label: "EL7 Drag", unit: "N", group: "rw-breakdown", better: "lower" },
+  { key: "endplate_drag", label: "Endplate Drag", unit: "N", group: "rw-breakdown", better: "lower" },
+  { key: "swan_neck_dragf", label: "Swan Neck Drag", unit: "N", group: "rw-breakdown", better: "lower" },
+  { key: "carbon_rod_drag", label: "Carbon Rod Drag", unit: "N", group: "rw-breakdown", better: "lower" },
 
   // Area and Coefficients panel
   { key: "frontal_area", label: "Frontal Area", unit: "m^2", group: "area-coefficient", better: "neutral" },

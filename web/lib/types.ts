@@ -31,6 +31,20 @@ export interface SimRow {
   EL6_df: number | null;
   EL7_df: number | null;
 
+  // Front Wing breakdown
+  EL1_df: number | null;
+  EL2_df: number | null;
+  EL3_df: number | null;
+  footplate_df: number | null;
+  tusk_df: number | null;
+  flag_df: number | null;
+  EL1_drag: number | null;
+  EL2_drag: number | null;
+  EL3_drag: number | null;
+  footplate_drag: number | null;
+  tusk_drag: number | null;
+  flag_drag: number | null;
+
   // Drag panel
   full_car_drag: number | null;
   body_drag: number | null;
@@ -92,7 +106,6 @@ export interface SimRow {
 export type NumericMetricKey =
   // Downforce panel
   | "full_car_df"
-  | "total_aero_df"
   | "body_df"
   | "fw_df"
   | "rw_df"
@@ -105,6 +118,19 @@ export type NumericMetricKey =
   | "EL5_df"
   | "EL6_df"
   | "EL7_df"
+  // Front Wing breakdown
+  | "EL1_df"
+  | "EL2_df"
+  | "EL3_df"
+  | "footplate_df"
+  | "tusk_df"
+  | "flag_df"
+  | "EL1_drag"
+  | "EL2_drag"
+  | "EL3_drag"
+  | "footplate_drag"
+  | "tusk_drag"
+  | "flag_drag"
   // Drag panel
   | "full_car_drag"
   | "body_drag"

@@ -153,6 +153,7 @@ TOKEN_PATH = _MODULE_DIR / "token.json"
 # original special case).
 FORCE_LABEL_COLUMNS = {
     "Body DF": "body_df",
+    "Chassis DF": "body_df",
     "RW Drag": "rw_drag",
     "FW DF": "fw_df",
     "RW DF": "rw_df",
@@ -169,7 +170,9 @@ FORCE_LABEL_COLUMNS = {
     "CoP": "full_car_CoP",
     "CoP meters": "full_car_CoP_meters",
     "Full Car CoP (Meters)": "full_car_CoP_meters",
+    "Full Car CoP m": "full_car_CoP_meters",
     "Body Drag": "body_drag",
+    "Chassis Drag": "body_drag",
     "FW Drag": "fw_drag",
     "UT Drag": "ut_drag",
     "Wheel Drag": "wheel_drag",
@@ -195,6 +198,18 @@ FORCE_LABEL_COLUMNS = {
     "EL6 Drag": "EL6_drag",
     "EL7 Drag": "EL7_drag",
     "RW EL7 Drag": "EL7_drag",
+    "EL1 DF": "EL1_df",
+    "EL2 DF": "EL2_df",
+    "EL3 DF": "EL3_df",
+    "Footplate DF": "footplate_df",
+    "Tusk DF": "tusk_df",
+    "Flag DF": "flag_df",
+    "EL1 Drag": "EL1_drag",
+    "EL2 Drag": "EL2_drag",
+    "EL3 Drag": "EL3_drag",
+    "Footplate Drag": "footplate_drag",
+    "Tusk Drag": "tusk_drag",
+    "Flag Drag": "flag_drag",
     "Frontal Area": "frontal_area",
     "RW Area": "RW_area",
     "FW Area": "FW_area",
@@ -204,9 +219,11 @@ FORCE_LABEL_COLUMNS = {
     "UT CoP": "UT_CoP_meters",
     "CoP_Meters UT": "UT_CoP_meters",
     "UT CoP (Meters)": "UT_CoP_meters",
+    "UT CoP m": "UT_CoP_meters",
     "RW CoP": "RW_CoP_meters",
     "CoP_Meters RW": "RW_CoP_meters",
     "RW CoP (Meters)": "RW_CoP_meters",
+    "RW CoP m": "RW_CoP_meters",
     "Radiator MFR": "radiator_MFR",
     "Radiator MF Rate": "radiator_MFR",
     "Mass Flow Rate": "radiator_MFR",
@@ -308,6 +325,19 @@ RESULTS_FIELDS = [
     # every non-STRAIGHTLINE sim and every export before 2026-11. Last, so
     # rows written before it existed still line up.
     "field_data_refs",
+    # Front Wing component breakdown (mirrors RW component breakdown above)
+    "EL1_df",
+    "EL2_df",
+    "EL3_df",
+    "footplate_df",
+    "tusk_df",
+    "flag_df",
+    "EL1_drag",
+    "EL2_drag",
+    "EL3_drag",
+    "footplate_drag",
+    "tusk_drag",
+    "flag_drag",
 ]
 
 # The raw field-sweep export inside a post job. Parsed into one

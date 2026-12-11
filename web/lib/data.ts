@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import type { SimRow } from "./types";
+import { parseRawForceValues } from "./rawForceValues";
 
 export const DEFAULT_DATA_URL =
   "https://raw.githubusercontent.com/amerl07/bfr-data-workflow/main/data/results.csv";
@@ -67,7 +68,12 @@ export function parseResultsCsv(csvText: string): SimRow[] {
 
   return data
     .filter((row) => (row.job_name ?? "").trim() !== "")
-    .map((row) => ({
+    .map((row) => {
+      // Fallback to raw_force_values for rows ingested before B27 report
+      // renames / FW breakdown columns were added to results.csv.
+      const raw = parseRawForceValues(row.raw_force_values ?? "");
+      const fromRaw = (key: string) => raw.get(key)?.value ?? null;
+      return {
       job_name: row.job_name.trim(),
       post_zip_name: row.post_zip_name ?? "",
       component: row.component ?? "",
@@ -81,7 +87,7 @@ export function parseResultsCsv(csvText: string): SimRow[] {
       // Downforce panel
       full_car_df: toNumber(row.full_car_df),
       total_aero_df: toNumber(row.total_aero_df),
-      body_df: toNumber(row.body_df),
+      body_df: toNumber(row.body_df) ?? fromRaw("chassis df"),
       fw_df: toNumber(row.fw_df),
       rw_df: toNumber(row.rw_df),
       ut_df: toNumber(row.ut_df),
@@ -94,9 +100,23 @@ export function parseResultsCsv(csvText: string): SimRow[] {
       EL6_df: toNumber(row.EL6_df),
       EL7_df: toNumber(row.EL7_df),
 
+      // Front Wing breakdown
+      EL1_df: toNumber(row.EL1_df) ?? fromRaw("el1 df"),
+      EL2_df: toNumber(row.EL2_df) ?? fromRaw("el2 df"),
+      EL3_df: toNumber(row.EL3_df) ?? fromRaw("el3 df"),
+      footplate_df: toNumber(row.footplate_df) ?? fromRaw("footplate df"),
+      tusk_df: toNumber(row.tusk_df) ?? fromRaw("tusk df"),
+      flag_df: toNumber(row.flag_df) ?? fromRaw("flag df"),
+      EL1_drag: toNumber(row.EL1_drag) ?? fromRaw("el1 drag"),
+      EL2_drag: toNumber(row.EL2_drag) ?? fromRaw("el2 drag"),
+      EL3_drag: toNumber(row.EL3_drag) ?? fromRaw("el3 drag"),
+      footplate_drag: toNumber(row.footplate_drag) ?? fromRaw("footplate drag"),
+      tusk_drag: toNumber(row.tusk_drag) ?? fromRaw("tusk drag"),
+      flag_drag: toNumber(row.flag_drag) ?? fromRaw("flag drag"),
+
       // Drag panel
       full_car_drag: toNumber(row.full_car_drag),
-      body_drag: toNumber(row.body_drag),
+      body_drag: toNumber(row.body_drag) ?? fromRaw("chassis drag"),
       fw_drag: toNumber(row.fw_drag),
       rw_drag: toNumber(row.rw_drag),
       ut_drag: toNumber(row.ut_drag),
@@ -119,9 +139,9 @@ export function parseResultsCsv(csvText: string): SimRow[] {
 
       // Center of Pressure panel
       full_car_CoP: toNumber(row.full_car_CoP),
-      full_car_CoP_meters: toNumber(row.full_car_CoP_meters),
-      UT_CoP_meters: toNumber(row.UT_CoP_meters),
-      RW_CoP_meters: toNumber(row.RW_CoP_meters),
+      full_car_CoP_meters: toNumber(row.full_car_CoP_meters) ?? fromRaw("full car cop m"),
+      UT_CoP_meters: toNumber(row.UT_CoP_meters) ?? fromRaw("ut cop m"),
+      RW_CoP_meters: toNumber(row.RW_CoP_meters) ?? fromRaw("rw cop m"),
 
       // Radiator panel
       radiator_MFR: toNumber(row.radiator_MFR),
@@ -140,7 +160,8 @@ export function parseResultsCsv(csvText: string): SimRow[] {
       scene_image_refs: splitRefs(row.scene_image_refs),
       source_drive_folder: row.source_drive_folder ?? "",
       field_data_refs: (row.field_data_refs ?? "").trim(),
-    }));
+      };
+    });
 }
 
 export async function fetchResults(url: string = DEFAULT_DATA_URL): Promise<SimRow[]> {
