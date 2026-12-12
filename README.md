@@ -96,10 +96,11 @@ whose zip isn't already in the queue sheet, `results.csv`, or the Drive
 folder. At most 5 per run. Backfill older runs with `--since YYYYMMDD`
 (try `--dry-run` first).
 
-**TODO, sweep support in the harvester.** Harvested zips land loose, so a
-sweep still has to be moved into its batch folder by hand
-(`CONTRIBUTING.md` §1b). Plan: a "sweep" field on the relay app's submit
-form, recorded on Sabalcore, used by the harvester as the upload folder.
+**Sweeps.** If the relay app's optional "Sweep" field was filled in at
+submit, the run directory holds `batch.json` and the harvester uploads the
+zip into that batch folder (`CONTRIBUTING.md` §1b), creating it if missing.
+Otherwise the zip lands loose. Older runs without `batch.json` still need
+moving into a batch folder by hand.
 
 ## Storage: what's next
 
