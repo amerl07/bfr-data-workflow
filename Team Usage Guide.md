@@ -41,7 +41,7 @@ YL_FC_MeshBase_Straight_20260913/                       <- the sweep folder
 - The folder gets **no** `post_` prefix and is **not** zipped.
 - ⚠️ The harvester doesn't know about sweeps yet and uploads every run
   loose. If your sweep's zips were harvested before you grouped them, ping
-  Yumo to regroup them.
+  the manager to regroup them.
 
 The web app then shows them together as a batch. Full rules:
 `CONTRIBUTING.md` §1b.
@@ -80,7 +80,7 @@ Each row's `status` moves through:
 - `processing`: being worked on.
 - `done`: in the database.
 - `blocked: <reason>`: hit a known unsupported case.
-- `error: <reason>`: something went wrong. Flag it to Yumo if the fix
+- `error: <reason>`: something went wrong. Flag it to manager if the fix
   isn't obvious.
 
 Detection takes about a minute, but processing runs every ~5 minutes, so a
@@ -143,11 +143,11 @@ forces are still fine. To find out why:
 
 | Log line | Meaning |
 | ----- | ----- |
-| `[BFR] field grid x=...` ×59, then `[BFR] field export complete` | Worked. If there's still no Field Delta, ping Yumo. |
+| `[BFR] field grid x=...` ×59, then `[BFR] field export complete` | Worked. If there's still no Field Delta, ping the manager. |
 | `[BFR] field export skipped: '...' is not a STRAIGHTLINE sim` | The 4th part of the job name isn't `Straight`/`STRAIGHTLINE`. Fields are only exported for straight-line sims. |
-| `[BFR] field export FAILED: ... no region matches [...]; sim has [...]` | Your sim's fluid regions aren't called "Porous Fluid"/"Static Fluid" (spaces or underscores are both fine). Rename them in the sim or ping Yumo with the names listed. |
+| `[BFR] field export FAILED: ... no region matches [...]; sim has [...]` | Your sim's fluid regions aren't called "Porous Fluid"/"Static Fluid" (spaces or underscores are both fine). Rename them in the sim or ping the manager with the names listed. |
 | `[BFR] no field function '...', skipped` | Your sim doesn't have that field (e.g. `PressureCoefficient`). The sweep still runs without that column. |
-| `[BFR] field export FAILED: <anything else>` | Ping Yumo with the line. |
+| `[BFR] field export FAILED: <anything else>` | Ping the manager with the line. |
 | No `[BFR] export complete` at all | The job was killed or crashed mid-export. Check `<job_name>.e<jobid>`. |
 
 Once the cause is fixed, re-run the export yourself as below. You don't need
@@ -184,7 +184,7 @@ to open the solved sim; the latest
    sweep folder if it belongs to one.
 
 **If the run already reached `done`** with the old zip, the new one will be
-skipped as a duplicate (`skipped: duplicate`). Ping Yumo to swap it in.
+skipped as a duplicate (`skipped: duplicate`). Ping the manager to swap it in.
 **If the old row is `error`,** leave that row alone (don't set it back to
 `pending`) and delete its `<job_name>_extracted` folder. The new zip gets
 its own row.
