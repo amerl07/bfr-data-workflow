@@ -102,7 +102,7 @@ public class export_scenes extends StarMacro {
             try {
                 exportFields(sim, runId, outDir + File.separator + "fields");
             } catch (Exception e) {
-                sim.println("[BFR] field export FAILED: " + e.getMessage());
+                sim.println("[BFR] field export FAILED: " + e);
             }
         } else {
             sim.println("[BFR] field export skipped: '" + runId + "' is not a STRAIGHTLINE sim");
@@ -129,8 +129,9 @@ public class export_scenes extends StarMacro {
         LabCoordinateSystem labCoordinateSystem_0 =
             simulation_0.getCoordinateSystemManager().getLabCoordinateSystem();
 
-        Region region_0 = simulation_0.getRegionManager().getRegion(REGIONS[0]);
-        Region region_1 = simulation_0.getRegionManager().getRegion(REGIONS[1]);
+        List<Region> regions = findRegions(simulation_0);
+        List<String> regionNames = new ArrayList<>();
+        for (Region r : regions) regionNames.add(r.getPresentationName());
 
         // One table, re-pointed at each station's grid.
         XyzInternalTable table = simulation_0.getTableManager().createTable(XyzInternalTable.class);
@@ -140,7 +141,7 @@ public class export_scenes extends StarMacro {
         table.setFieldFunctions(fieldFunctions(simulation_0, fieldNames));
 
         int n = (int) Math.round((X_END - X_START) / X_STEP) + 1;
-        writeGridJson(outDir + File.separator + "grid.json", runId, n, fieldNames);
+        writeGridJson(outDir + File.separator + "grid.json", runId, n, fieldNames, regionNames);
 
         for (int i = 0; i < n; i++) {
             double x = stationX(i);
@@ -184,7 +185,7 @@ public class export_scenes extends StarMacro {
             planeProbePart.setYResolution(RES_Y);
 
             planeProbePart.getInputParts().setQuery(null);
-            planeProbePart.getInputParts().setObjects(region_0, region_1);
+            planeProbePart.getInputParts().setObjects(regions.toArray(new Region[0]));
             // ---- end recorded setup ----
 
             planeProbePart.setPresentationName("BFR field grid X" + tag);
@@ -204,6 +205,38 @@ public class export_scenes extends StarMacro {
         }
 
         simulation_0.println("[BFR] field export complete -> " + outDir);
+    }
+
+    // The regions named in REGIONS, matched ignoring case, spaces and underscores:
+    // sims differ on "Porous Fluid" vs "Porous_Fluid" (YL_FC_B27BaselineRWepX3_
+    // Straight_20261214 has the underscore form), and an exact getRegion() lookup
+    // threw and cost that run its whole field export. A REGIONS entry this sim
+    // doesn't have is skipped with a warning; none at all is an error that lists
+    // the regions the sim does have.
+    private static List<Region> findRegions(Simulation sim) {
+        List<Region> found = new ArrayList<>();
+        List<String> available = new ArrayList<>();
+        for (Region r : sim.getRegionManager().getRegions()) available.add(r.getPresentationName());
+        for (String want : REGIONS) {
+            Region match = null;
+            for (Region r : sim.getRegionManager().getRegions()) {
+                if (regionKey(r.getPresentationName()).equals(regionKey(want))) { match = r; break; }
+            }
+            if (match == null) {
+                sim.println("[BFR] no region matching '" + want + "', skipped");
+            } else {
+                found.add(match);
+            }
+        }
+        if (found.isEmpty()) {
+            throw new IllegalStateException(
+                "no region matches " + Arrays.toString(REGIONS) + "; sim has " + available);
+        }
+        return found;
+    }
+
+    private static String regionKey(String name) {
+        return name.replaceAll("[\\s_]+", "").toLowerCase(Locale.ROOT);
     }
 
     // Job name is {INITIALS}_{COMPONENT}_{DESCRIPTION}_{SWEEPTYPE}_{YYYYMMDD}
@@ -234,8 +267,8 @@ public class export_scenes extends StarMacro {
     // Plane coordinates are (y, z) pairs; x is each station's own. "resolution"
     // is passed straight through from setX/YResolution -- whether STAR puts
     // that many points or that many cells per side is left to the parser.
-    private void writeGridJson(String path, String runId, int n, List<String> fieldNames)
-            throws IOException {
+    private void writeGridJson(String path, String runId, int n, List<String> fieldNames,
+            List<String> regionNames) throws IOException {
         StringBuilder st = new StringBuilder();
         for (int i = 0; i < n; i++) {
             double x = stationX(i);
@@ -253,7 +286,7 @@ public class export_scenes extends StarMacro {
             w.println("  \"point1_yz\": [" + (-Y_HALF) + ", " + (-Z_HALF) + "],");
             w.println("  \"point2_yz\": [" + Y_HALF + ", " + Z_HALF + "],");
             w.println("  \"resolution\": [" + RES_X + ", " + RES_Y + "],");
-            w.println("  \"regions\": " + jsonArray(Arrays.asList(REGIONS)) + ",");
+            w.println("  \"regions\": " + jsonArray(regionNames) + ",");
             w.println("  \"fields\": " + jsonArray(fieldNames) + ",");
             w.println("  \"stations\": [");
             w.println(st);
