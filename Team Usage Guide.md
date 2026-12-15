@@ -1,5 +1,5 @@
 # BFR Aero Data Workflow — Team Guide
-Last updated: November 24, 2026 - Yumo Liu
+Last updated: December 14, 2026 - Yumo Liu
 
 How to get your sim results into the shared database and find them again.
 Full technical reference: https://github.com/amerl07/bfr-data-workflow.
@@ -113,7 +113,83 @@ a page reload.
 - **Analytics Dashboard**: team-wide stats, distributions, a correlation
   matrix, and leaderboards.
 
-## 5. Questions, bugs, suggestions
+## 5. Troubleshooting
+
+### A run says `error: <HttpError 500 ...>` (or 503, 429)
+
+Google Drive had a hiccup while uploading your images. It isn't a problem
+with your sim. The pipeline now retries these on its own, so they should be
+rare. If one still ends up as `error`:
+
+1. In Drive, delete the half-finished `<job_name>_extracted` folder next to
+   your `post.zip`.
+2. In the Processing Queue sheet, change that row's `status` cell to
+   exactly `pending`. It's picked up again within ~5 minutes. You don't
+   need to re-upload anything.
+
+### A STRAIGHTLINE run is `done` but has no Field Delta data
+
+The field export inside the sim's export macro failed. Your images and
+forces are still fine. To find out why:
+
+1. Open the run's log on Sabalcore:
+   `/e/08/brklyrc01/bfr/<job_name>/<job_name>.o<jobid>` (see the HPC guide
+   for how to SSH in).
+2. Search it for the macro's own messages:
+   ```
+   grep "\[BFR\]" <job_name>.o<jobid>
+   ```
+3. Read the lines after the `[BFR] scene -> ...` lines:
+
+| Log line | Meaning |
+| ----- | ----- |
+| `[BFR] field grid x=...` ×59, then `[BFR] field export complete` | Worked. If there's still no Field Delta, ping Yumo. |
+| `[BFR] field export skipped: '...' is not a STRAIGHTLINE sim` | The 4th part of the job name isn't `Straight`/`STRAIGHTLINE`. Fields are only exported for straight-line sims. |
+| `[BFR] field export FAILED: ... no region matches [...]; sim has [...]` | Your sim's fluid regions aren't called "Porous Fluid"/"Static Fluid" (spaces or underscores are both fine). Rename them in the sim or ping Yumo with the names listed. |
+| `[BFR] no field function '...', skipped` | Your sim doesn't have that field (e.g. `PressureCoefficient`). The sweep still runs without that column. |
+| `[BFR] field export FAILED: <anything else>` | Ping Yumo with the line. |
+| No `[BFR] export complete` at all | The job was killed or crashed mid-export. Check `<job_name>.e<jobid>`. |
+
+Once the cause is fixed, re-run the export yourself as below. You don't need
+to re-solve.
+
+### Re-running the export on your own computer
+
+Use this to get a new `post.zip` (with field data) from an already solved
+sim without using any core-hours.
+
+**You need:** STAR-CCM+ **2506 (20.04) or newer** with a license; enough RAM
+to open the solved sim; the latest
+[`docs/export_scenes.java`](docs/export_scenes.java) from the repo.
+
+1. Download the solved `.sim` (HPC guide, *Downloading Results*). **Don't
+   rename it**: the macro names its output after the sim.
+2. Put `export_scenes.java` in the same folder and run, from a terminal in
+   that folder:
+   ```
+   starccm+ -batch export_scenes.java <job_name>.sim
+   ```
+   `-batch` just means "run without the GUI". It works on one sim and has
+   nothing to do with sweep folders. (Or open the sim in the GUI and use
+   *File → Macro → Play Macro*.)
+3. Output lands in `post_<job_name>/` next to the `.sim`. Check that
+   `post_<job_name>/fields/` has `grid.json` and 59 `grid_X*.csv` files. If
+   it's empty, search the terminal output for `[BFR]` and use the table
+   above.
+4. Close the sim **without saving** (the macro adds a temporary table).
+5. Zip the folder (right-click → Compress / Send to → Compressed folder) and
+   make sure the zip is named `post_<job_name>.zip`, the same as the
+   original.
+6. Drop it into the **Drop-off Folder** (Quick Links), loose, or inside its
+   sweep folder if it belongs to one.
+
+**If the run already reached `done`** with the old zip, the new one will be
+skipped as a duplicate (`skipped: duplicate`). Ping Yumo to swap it in.
+**If the old row is `error`,** leave that row alone (don't set it back to
+`pending`) and delete its `<job_name>_extracted` folder. The new zip gets
+its own row.
+
+## 6. Questions, bugs, suggestions
 
 Contact **Yumo Liu** (liuyumo@berkeley.edu / liuyumo422@gmail.com) about
 stuck queue rows, bad parses, anything confusing in the web app, or ideas.
