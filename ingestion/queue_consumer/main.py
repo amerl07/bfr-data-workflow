@@ -60,6 +60,7 @@ the new token.json contents.
 
 import io
 import tempfile
+import time
 import zipfile
 import csv
 from pathlib import Path
@@ -69,6 +70,7 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload, MediaIoBaseUpload
 
 from ingestion.parsers import (
@@ -675,9 +677,55 @@ def walk_files(local_dir):
     )
 
 
+_CREATE_RETRY_DELAYS = (2, 5, 15, 30)
+
+
+def _find_child_by_name(drive, parent_folder_id, name, mime_type=None):
+    escaped = name.replace("\\", "\\\\").replace("'", "\\'")
+    q = f"'{parent_folder_id}' in parents and name = '{escaped}' and trashed = false"
+    if mime_type:
+        q += f" and mimeType = '{mime_type}'"
+    found = drive.files().list(q=q, fields="files(id)", pageSize=10).execute().get("files", [])
+    return found[0]["id"] if found else None
+
+
+def create_drive_file(drive, body, media_body=None):
+    """files().create with retries on 429/5xx, returning the new file's id.
+
+    Drive sometimes commits the create and then fails the response anyway --
+    500 responsePreparationFailure, "The operation was successful, but there
+    was an error preparing the response." (seen 2026-12-14). Blindly
+    retrying would make a duplicate, so after a failure this first looks
+    for a same-named child in the parent and adopts it if one is there.
+    Every caller creates names that are unique within their parent (the
+    extracted tree mirrors a zip; <job>_fields.json is one per job), so a
+    same-named file there is the one this call just made."""
+    parent_folder_id = body["parents"][0]
+    for attempt, delay in enumerate((0,) + _CREATE_RETRY_DELAYS):
+        if delay:
+            time.sleep(delay)
+            existing = _find_child_by_name(
+                drive, parent_folder_id, body["name"], body.get("mimeType")
+            )
+            if existing:
+                print(f"Drive create of {body['name']!r} had failed but the file exists; using it")
+                return existing
+        try:
+            return (
+                drive.files()
+                .create(body=body, media_body=media_body, fields="id")
+                .execute()["id"]
+            )
+        except HttpError as exc:
+            status = exc.resp.status
+            if (status != 429 and status < 500) or attempt == len(_CREATE_RETRY_DELAYS):
+                raise
+            print(f"Drive create of {body['name']!r} failed with {status}; retrying")
+
+
 def create_drive_folder(drive, name, parent_folder_id):
     folder_metadata = {"name": name, "mimeType": FOLDER_MIME_TYPE, "parents": [parent_folder_id]}
-    return drive.files().create(body=folder_metadata, fields="id").execute()["id"]
+    return create_drive_file(drive, folder_metadata)
 
 
 def upload_extracted_images(drive, parent_folder_id, job_label, local_dir):
@@ -703,10 +751,7 @@ def upload_extracted_images(drive, parent_folder_id, job_label, local_dir):
             continue
         media = MediaFileUpload(str(local_dir / rel))
         file_metadata = {"name": rel.name, "parents": [drive_folder_for(rel.parent)]}
-        uploaded_file = (
-            drive.files().create(body=file_metadata, media_body=media, fields="id").execute()
-        )
-        uploaded[rel.as_posix()] = uploaded_file["id"]
+        uploaded[rel.as_posix()] = create_drive_file(drive, file_metadata, media)
 
     return folder_ids[Path(".")], uploaded
 
@@ -738,16 +783,10 @@ def process_fields(drive, file_name, field_texts, output_folder_id):
         f"{field_set.duplicate_points} duplicate points"
     )
     media = MediaIoBaseUpload(io.BytesIO(payload.encode("utf-8")), mimetype="application/json")
-    uploaded = (
-        drive.files()
-        .create(
-            body={"name": f"{job_label}_fields.json", "parents": [output_folder_id]},
-            media_body=media,
-            fields="id",
-        )
-        .execute()
+    uploaded_id = create_drive_file(
+        drive, {"name": f"{job_label}_fields.json", "parents": [output_folder_id]}, media
     )
-    return f"https://drive.google.com/file/d/{uploaded['id']}/view", None
+    return f"https://drive.google.com/file/d/{uploaded_id}/view", None
 
 
 def build_result_row(
